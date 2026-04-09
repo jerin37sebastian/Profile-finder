@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProfileFinder — Find Any Celebrity, Everywhere</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+/* ═══════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════ */
+:root {
+  --bg:       #05060f;
+  --bg1:      #080a15;
+  --bg2:      #0c0e1a;
+  --bg3:      #10121f;
+  --bg4:      #161824;
+
+  --v1:       #7c3aed;
+  --v2:       #a855f7;
+  --c1:       #06b6d4;
+  --c2:       #22d3ee;
+
+  --grad:     linear-gradient(135deg, #7c3aed, #a855f7 50%, #06b6d4);
+  --grad-txt: linear-gradient(135deg, #c084fc, #818cf8 50%, #22d3ee);
+  --grad-btn: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+
+  --glass-bg:     rgba(255,255,255,0.035);
+  --glass-border: rgba(255,255,255,0.07);
+  --glow-v:       rgba(124,58,237,0.18);
+  --glow-c:       rgba(6,182,212,0.12);
+
+  --white:    #f8f9ff;
+  --grey1:    #a0a3b1;
+  --grey2:    #5a5d70;
+  --grey3:    #2a2c3d;
+
+  --font-head: 'Outfit', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+  --r:    16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+}
+
+/* ═══════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════ */
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: var(--font-body); }
+input  { font-family: var(--font-body); }
+a { text-decoration: none; }
+img { display: block; }
+
+/* ═══════════════════════════════════
+   BACKGROUND FX
+═══════════════════════════════════ */
+.orb {
+  position: fixed; border-radius: 50%;
+  pointer-events: none; z-index: 0; filter: blur(80px);
+}
+.orb-1 { width: 600px; height: 600px; top: -200px; left: -150px; background: var(--glow-v); }
+.orb-2 { width: 500px; height: 500px; bottom: -100px; right: -100px; background: var(--glow-c); }
+.orb-3 { width: 300px; height: 300px; top: 40%; left: 40%; background: rgba(168,85,247,0.06); }
+
+.noise {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ═══════════════════════════════════
+   LAYOUT
+═══════════════════════════════════ */
+#root { position: relative; z-index: 1; }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; max-width: 980px; margin: 0 auto; width: 100%; padding: 0 24px 120px; }
+
+/* ═══════════════════════════════════
+   HEADER
+═══════════════════════════════════ */
+.header {
+  position: sticky; top: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 62px; padding: 0 32px;
+  background: rgba(5,6,15,0.75);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid var(--glass-border);
+}
+.logo-btn {
+  background: none; border: none; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--grad-btn);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 24px rgba(124,58,237,0.5);
+}
+.logo-mark svg { width: 16px; height: 16px; }
+.logo-name {
+  font-family: var(--font-head); font-size: 17px; font-weight: 800;
+  color: var(--white); letter-spacing: -0.3px;
+}
+.logo-name em { font-style: normal; background: var(--grad-txt); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.nav-pill {
+  background: none; border: none; cursor: pointer;
+  color: var(--grey1); font-size: 13px; font-weight: 500;
+  padding: 6px 14px; border-radius: 8px; transition: all .2s;
+}
+.nav-pill:hover { color: var(--white); background: var(--glass-bg); }
+
+/* ═══════════════════════════════════
+   HERO
+═══════════════════════════════════ */
+.hero {
+  padding: 96px 0 60px; text-align: center;
+  opacity: 0; transform: translateY(32px);
+  transition: opacity .9s cubic-bezier(.4,0,.2,1), transform .9s cubic-bezier(.4,0,.2,1);
+}
+.hero.show { opacity: 1; transform: translateY(0); }
+
+.hero-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(124,58,237,0.12);
+  border: 1px solid rgba(124,58,237,0.3);
+  border-radius: 999px; padding: 6px 16px;
+  font-size: 12px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: #c084fc; margin-bottom: 32px;
+}
+.chip-dot { width: 7px; height: 7px; background: #a855f7; border-radius: 50%; animation: glow-pulse 2s ease infinite; }
+@keyframes glow-pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(168,85,247,0)} 50%{opacity:.6;box-shadow:0 0 0 5px rgba(168,85,247,0)} }
+
+.hero-h1 {
+  font-family: var(--font-head); font-size: clamp(46px,7.5vw,86px);
+  font-weight: 900; line-height: .98; letter-spacing: -3px;
+  color: var(--white); margin-bottom: 24px;
+}
+.hero-h1 .grad-line {
+  background: var(--grad-txt);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; display: block;
+}
+.hero-p {
+  font-size: 17px; color: var(--grey1); max-width: 480px;
+  margin: 0 auto 52px; line-height: 1.75; font-weight: 400;
+}
+
+.hero-numbers {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0; margin-bottom: 0;
+}
+.hn-item {
+  text-align: center; padding: 0 36px;
+  border-right: 1px solid var(--glass-border);
+}
+.hn-item:last-child { border-right: none; }
+.hn-num {
+  font-family: var(--font-head); font-size: 32px; font-weight: 900;
+  letter-spacing: -1.5px; line-height: 1;
+  background: var(--grad-txt); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hn-label { font-size: 11px; font-weight: 600; color: var(--grey2); text-transform: uppercase; letter-spacing: .1em; margin-top: 5px; }
+
+/* ═══════════════════════════════════
+   SEARCH
+═══════════════════════════════════ */
+.search-wrap {
+  margin-top: 44px;
+  transition: all .4s cubic-bezier(.4,0,.2,1);
+}
+.search-wrap.floating {
+  position: sticky; top: 62px; z-index: 800;
+  margin: 0 -24px;
+  background: rgba(5,6,15,0.88);
+  backdrop-filter: blur(24px);
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.search-field {
+  display: flex; align-items: center;
+  background: var(--bg3);
+  border: 1.5px solid var(--glass-border);
+  border-radius: 18px; padding: 6px 6px 6px 18px;
+  gap: 10px; width: 100%; min-width: 0;
+  transition: border-color .25s, box-shadow .25s;
+}
+.search-field:focus-within {
+  border-color: rgba(124,58,237,0.5);
+  box-shadow: 0 0 0 4px rgba(124,58,237,0.1), 0 16px 60px rgba(0,0,0,0.5);
+}
+.s-ico { display: flex; align-items: center; flex-shrink: 0; opacity: .4; }
+.s-input {
+  flex: 1; min-width: 0; background: none; border: none; outline: none;
+  color: var(--white); font-size: 15px; font-weight: 400;
+  padding: 10px 0; caret-color: #a855f7;
+}
+.s-input::placeholder { color: var(--grey3); }
+.s-x {
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  color: var(--grey2); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; font-size: 12px;
+  transition: all .2s;
+}
+.s-x:hover { background: rgba(255,255,255,.1); color: var(--white); }
+.s-go {
+  background: var(--grad-btn); color: #fff; border: none;
+  border-radius: 13px; padding: 12px 22px;
+  font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  font-family: var(--font-head); letter-spacing: .3px; white-space: nowrap;
+  box-shadow: 0 4px 24px rgba(124,58,237,0.45);
+  transition: all .2s;
+}
+.s-go:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(124,58,237,0.6); }
+.s-go:active { transform: translateY(0); }
+@media (max-width: 480px) {
+  .s-go { padding: 11px 16px; font-size: 13px; border-radius: 11px; }
+  .search-field { padding: 5px 5px 5px 14px; gap: 8px; border-radius: 14px; }
+  .s-input { font-size: 14px; }
+}
+
+.trending-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 16px; flex-wrap: wrap;
+}
+.tr-label { font-size: 11px; font-weight: 700; color: var(--grey2); text-transform: uppercase; letter-spacing: .1em; }
+.tr-pill {
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  color: var(--grey1); font-size: 12px; font-weight: 600;
+  padding: 5px 14px; border-radius: 999px; cursor: pointer;
+  transition: all .2s;
+}
+.tr-pill:hover { background: rgba(124,58,237,0.15); border-color: rgba(124,58,237,0.4); color: #c084fc; }
+
+/* ═══════════════════════════════════
+   LOADING
+═══════════════════════════════════ */
+.loading-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 22px; padding: 100px 0; text-align: center;
+}
+.ring {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 3px solid var(--bg4); border-top-color: #a855f7;
+  animation: spin .65s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.l-h { font-family: var(--font-head); font-size: 17px; font-weight: 700; color: var(--white); }
+.l-p { font-size: 13px; color: var(--grey1); margin-top: 4px; max-width: 280px; }
+
+/* ═══════════════════════════════════
+   RESULTS
+═══════════════════════════════════ */
+.r-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 32px 0 16px;
+}
+.r-label { font-size: 13px; font-weight: 600; color: var(--grey2); }
+.r-label strong { color: var(--white); }
+.r-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* ═══════════════════════════════════
+   CELEB CARD
+═══════════════════════════════════ */
+.cc {
+  display: flex; align-items: center; gap: 18px;
+  background: var(--bg3); border: 1.5px solid var(--glass-border);
+  border-radius: var(--r-lg); padding: 20px 22px;
+  cursor: pointer; text-align: left; width: 100%;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  animation: rise .45s ease both;
+  position: relative; overflow: hidden;
+}
+.cc::after {
+  content: ''; position: absolute;
+  inset: 0; border-radius: var(--r-lg);
+  background: linear-gradient(135deg, rgba(124,58,237,0.05) 0%, transparent 60%);
+  opacity: 0; transition: opacity .3s;
+}
+.cc:hover { border-color: rgba(124,58,237,0.35); transform: translateY(-2px); box-shadow: 0 12px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(124,58,237,0.15); }
+.cc:hover::after { opacity: 1; }
+@keyframes rise { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+.cc-av {
+  width: 64px; height: 64px; border-radius: 14px;
+  object-fit: cover; flex-shrink: 0;
+  border: 1.5px solid var(--glass-border);
+}
+.cc-body { flex: 1; min-width: 0; }
+.cc-nm {
+  font-family: var(--font-head); font-size: 18px; font-weight: 800;
+  color: var(--white); margin-bottom: 3px; letter-spacing: -.4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cc-tag {
+  font-size: 11px; font-weight: 700; color: #a855f7;
+  text-transform: uppercase; letter-spacing: .12em; margin-bottom: 7px;
+}
+.cc-bio {
+  font-size: 13px; color: var(--grey1); line-height: 1.5; margin-bottom: 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cc-pforms { display: flex; gap: 5px; flex-wrap: wrap; }
+.pf-dot {
+  font-size: 12px; padding: 3px 9px; border-radius: 7px;
+  font-weight: 700; border: 1px solid;
+}
+.cc-stat { flex-shrink: 0; text-align: right; padding-left: 12px; }
+.cc-reach-n {
+  font-family: var(--font-head); font-size: 26px; font-weight: 900;
+  letter-spacing: -1px; line-height: 1;
+  background: var(--grad-txt); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+.cc-reach-l { font-size: 10px; font-weight: 700; color: var(--grey2); text-transform: uppercase; letter-spacing: .1em; margin-top: 4px; }
+.cc-arrow { color: var(--grey3); font-size: 22px; margin-left: 8px; transition: all .2s; flex-shrink: 0; }
+.cc:hover .cc-arrow { color: #a855f7; transform: translateX(4px); }
+
+/* ═══════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════ */
+.empty-state {
+  text-align: center; padding: 80px 20px;
+  animation: rise .4s ease;
+}
+.empty-icon { font-size: 56px; margin-bottom: 18px; }
+.empty-h { font-family: var(--font-head); font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+.empty-p { color: var(--grey1); margin-bottom: 30px; font-size: 14px; }
+
+/* ═══════════════════════════════════
+   PROFILE PAGE
+═══════════════════════════════════ */
+.profile-page { padding-top: 32px; animation: rise .4s ease; }
+.back-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--glass-bg); border: 1.5px solid var(--glass-border);
+  color: var(--grey1); font-size: 13px; font-weight: 600;
+  padding: 9px 18px; border-radius: 10px; cursor: pointer;
+  margin-bottom: 28px; transition: all .2s;
+}
+.back-btn:hover { color: var(--white); border-color: rgba(124,58,237,0.4); background: rgba(124,58,237,0.1); }
+
+/* Profile Banner */
+.p-banner {
+  border-radius: var(--r-xl); padding: 40px;
+  margin-bottom: 24px; position: relative; overflow: hidden;
+  background: var(--bg3); border: 1.5px solid var(--glass-border);
+}
+.p-banner-glow {
+  position: absolute; top: -60px; right: -60px;
+  width: 280px; height: 280px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+.p-banner-glow2 {
+  position: absolute; bottom: -40px; left: 30%;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(6,182,212,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.p-top { display: flex; gap: 28px; align-items: flex-start; position: relative; z-index: 1; flex-wrap: wrap; }
+.p-av-box { position: relative; flex-shrink: 0; }
+.p-av {
+  width: 108px; height: 108px; border-radius: 22px;
+  object-fit: cover; border: 2px solid rgba(124,58,237,0.4);
+  box-shadow: 0 0 40px rgba(124,58,237,0.25), 0 8px 32px rgba(0,0,0,0.5);
+}
+.p-av-badge {
+  position: absolute; bottom: -6px; right: -6px;
+  background: var(--grad-btn); border: 2px solid var(--bg3);
+  color: #fff; font-size: 10px; font-weight: 800;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.p-info { flex: 1; min-width: 220px; }
+.p-tag { font-size: 11px; font-weight: 700; color: #a855f7; text-transform: uppercase; letter-spacing: .15em; margin-bottom: 8px; }
+.p-name {
+  font-family: var(--font-head); font-size: clamp(30px,5vw,48px);
+  font-weight: 900; letter-spacing: -1.5px; line-height: 1; margin-bottom: 12px;
+}
+.p-bio { color: var(--grey1); font-size: 14px; line-height: 1.7; margin-bottom: 22px; max-width: 480px; }
+.p-counters { display: flex; gap: 12px; flex-wrap: wrap; }
+.p-counter {
+  background: rgba(124,58,237,0.1); border: 1.5px solid rgba(124,58,237,0.22);
+  border-radius: 14px; padding: 12px 20px; min-width: 110px;
+}
+.p-counter-n {
+  font-family: var(--font-head); font-size: 22px; font-weight: 900;
+  letter-spacing: -0.5px;
+  background: var(--grad-txt); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+.p-counter-l { font-size: 11px; font-weight: 600; color: var(--grey2); text-transform: uppercase; letter-spacing: .08em; margin-top: 3px; }
+.ai-pill {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px;
+  background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.25);
+  color: #a78bfa; font-size: 11px; font-weight: 700;
+  padding: 5px 12px; border-radius: 8px; letter-spacing: .05em;
+}
+
+/* Divider */
+.divider {
+  display: flex; align-items: center; gap: 14px; margin: 32px 0 20px;
+}
+.div-label { font-size: 12px; font-weight: 800; color: var(--grey2); text-transform: uppercase; letter-spacing: .15em; white-space: nowrap; }
+.div-line { flex: 1; height: 1px; background: var(--glass-border); }
+
+/* Platform Grid */
+.plat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+.plat-card {
+  border: 1.5px solid; border-radius: var(--r-lg); padding: 22px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: all .25s; animation: rise .4s ease both;
+  position: relative; overflow: hidden;
+}
+.plat-card.found:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.plat-card.missing { opacity: .25; pointer-events: none; }
+.plat-head { display: flex; align-items: center; justify-content: space-between; }
+.plat-icon-bg {
+  width: 40px; height: 40px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; flex-shrink: 0;
+}
+.plat-status {
+  font-size: 10px; font-weight: 800; padding: 3px 9px;
+  border-radius: 6px; text-transform: uppercase; letter-spacing: .08em; border: 1px solid;
+}
+.plat-nm { font-size: 13px; font-weight: 800; margin-bottom: 3px; letter-spacing: -.1px; }
+.plat-handle { font-size: 13px; color: var(--white); font-weight: 500; }
+.plat-fol { font-size: 12px; color: var(--grey2); margin-top: 3px; font-weight: 500; }
+.plat-vtick { font-size: 11px; margin-left: 4px; }
+.plat-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; padding: 8px 16px;
+  border-radius: 9px; border: 1.5px solid; cursor: pointer;
+  text-decoration: none; transition: opacity .2s; width: fit-content;
+  letter-spacing: .2px;
+}
+.plat-link:hover { opacity: .7; }
+
+/* Suggest */
+.suggest-card {
+  background: var(--bg3); border: 1.5px solid var(--glass-border);
+  border-radius: var(--r-lg); padding: 26px 30px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+}
+.sug-info { display: flex; align-items: center; gap: 16px; }
+.sug-icon-box {
+  width: 46px; height: 46px; background: rgba(124,58,237,0.12);
+  border: 1.5px solid rgba(124,58,237,0.22); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+}
+.sug-h { font-family: var(--font-head); font-size: 15px; font-weight: 800; margin-bottom: 3px; }
+.sug-p { font-size: 12px; color: var(--grey1); }
+.sug-action {
+  background: var(--glass-bg); border: 1.5px solid var(--glass-border);
+  color: #c084fc; font-size: 13px; font-weight: 700; padding: 10px 22px;
+  border-radius: 10px; cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.sug-action:hover { background: rgba(124,58,237,0.15); border-color: rgba(124,58,237,0.4); }
+
+/* ═══════════════════════════════════
+   TRENDING SECTION
+═══════════════════════════════════ */
+.trending-section {
+  margin-top: 72px;
+  opacity: 0; transform: translateY(28px);
+  transition: opacity .9s .3s cubic-bezier(.4,0,.2,1), transform .9s .3s cubic-bezier(.4,0,.2,1);
+}
+.trending-section.show { opacity: 1; transform: translateY(0); }
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.trend-card {
+  background: var(--bg3); border: 1.5px solid var(--glass-border);
+  border-radius: var(--r-lg); padding: 26px 18px 22px;
+  text-align: center; cursor: pointer; width: 100%;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  animation: rise .5s ease both; position: relative; overflow: hidden;
+}
+.trend-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: var(--grad); opacity: 0; transition: opacity .3s;
+}
+.trend-card:hover { transform: translateY(-5px); border-color: rgba(124,58,237,0.35); box-shadow: 0 16px 50px rgba(0,0,0,0.5); }
+.trend-card:hover::before { opacity: 1; }
+.trend-rank {
+  position: absolute; top: 11px; left: 13px;
+  font-family: var(--font-head); font-size: 11px; font-weight: 900;
+  color: #a855f7; opacity: .7;
+}
+.trend-av {
+  width: 62px; height: 62px; border-radius: 50%;
+  object-fit: cover; margin: 0 auto 12px;
+  border: 2px solid var(--glass-border);
+  box-shadow: 0 0 24px rgba(0,0,0,0.5);
+  transition: border-color .3s;
+}
+.trend-card:hover .trend-av { border-color: rgba(124,58,237,0.5); }
+.trend-nm { font-family: var(--font-head); font-size: 14px; font-weight: 800; color: var(--white); margin-bottom: 4px; letter-spacing: -.2px; }
+.trend-cat { font-size: 10px; font-weight: 700; color: #a855f7; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
+.trend-reach {
+  font-family: var(--font-head); font-size: 16px; font-weight: 900; letter-spacing: -.5px;
+  background: var(--grad-txt); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* ═══════════════════════════════════
+   FEATURES
+═══════════════════════════════════ */
+.features-section { margin-top: 80px; }
+.feat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px; margin-top: 24px;
+}
+.feat-card {
+  background: var(--bg3); border: 1.5px solid var(--glass-border);
+  border-radius: var(--r-lg); padding: 28px; transition: border-color .2s;
+}
+.feat-card:hover { border-color: rgba(124,58,237,0.25); }
+.feat-icon-box {
+  width: 48px; height: 48px; border-radius: 14px; margin-bottom: 18px;
+  background: rgba(124,58,237,0.12); border: 1.5px solid rgba(124,58,237,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+}
+.feat-h { font-family: var(--font-head); font-size: 15px; font-weight: 800; margin-bottom: 7px; letter-spacing: -.2px; }
+.feat-p { font-size: 13px; color: var(--grey1); line-height: 1.65; }
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+.footer {
+  border-top: 1px solid var(--glass-border); padding: 28px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; position: relative; z-index: 1;
+}
+.footer-brand { display: flex; align-items: center; gap: 10px; }
+.footer-nm { font-family: var(--font-head); font-size: 15px; font-weight: 800; color: var(--white); }
+.footer-nm em { font-style: normal; background: var(--grad-txt); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.footer-copy { font-size: 12px; color: var(--grey2); font-weight: 500; }
+
+/* ═══════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════ */
+@media (max-width: 768px) {
+  .header { padding: 0 16px; height: 56px; }
+  .nav-pill { display: none; }
+  main { padding: 0 16px 100px; }
+  .hero { padding: 56px 0 44px; }
+  .hero-h1 { letter-spacing: -2px; }
+  .hn-item { padding: 0 20px; }
+  .hn-num { font-size: 24px; }
+  .search-wrap.floating { margin: 0 -16px; padding: 12px 16px; }
+  .plat-grid { grid-template-columns: 1fr 1fr; }
+  .trend-grid { grid-template-columns: 1fr 1fr; }
+  .p-banner { padding: 24px; }
+  .p-av { width: 88px; height: 88px; border-radius: 18px; }
+  .feat-grid { grid-template-columns: 1fr; }
+  .footer { padding: 20px 16px; }
+  .suggest-card { padding: 18px 20px; }
+  .cc { flex-wrap: wrap; }
+  .cc-arrow { display: none; }
+}
+@media (max-width: 440px) {
+  .hero-h1 { font-size: 38px; letter-spacing: -1.5px; }
+  .plat-grid { grid-template-columns: 1fr; }
+  .trend-grid { grid-template-columns: 1fr 1fr; }
+  .hero-numbers { gap: 0; }
+  .hn-item { padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="noise"></div>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const API = "https://8c243c84-47a1-4719-838c-51f1ac49ae33-00-xz33xdydsxq7.spock.replit.dev";
+
+const PM = {
+  instagram: { label:"Instagram", color:"#E1306C", bg:"rgba(225,48,108,0.1)",  icon:"📸" },
+  twitter:   { label:"Twitter/X", color:"#1DA1F2", bg:"rgba(29,161,242,0.1)",  icon:"𝕏"  },
+  youtube:   { label:"YouTube",   color:"#FF4444", bg:"rgba(255,68,68,0.1)",   icon:"▶"  },
+  facebook:  { label:"Facebook",  color:"#4A90D9", bg:"rgba(74,144,217,0.1)",  icon:"f"  },
+  threads:   { label:"Threads",   color:"#c0c0c0", bg:"rgba(192,192,192,0.08)",icon:"@"  },
+  linkedin:  { label:"LinkedIn",  color:"#0A66C2", bg:"rgba(10,102,194,0.1)",  icon:"in" },
+  naukri:    { label:"Naukri",    color:"#FF7555", bg:"rgba(255,117,85,0.1)",  icon:"N"  },
+};
+
+const FEATS = [
+  { icon:"🤖", h:"AI-Powered Search",    p:"Gemini AI searches the web in real-time when a celebrity isn't in our database." },
+  { icon:"⚡", h:"Instant Results",      p:"Database-cached profiles load instantly with zero delay." },
+  { icon:"🌐", h:"7 Social Platforms",   p:"Instagram, Twitter, YouTube, Facebook, Threads, LinkedIn & Naukri." },
+  { icon:"📊", h:"Combined Reach Score", p:"Total follower count across all platforms shown as one number." },
+];
+
+function App() {
+  const [q, setQ]           = useState("");
+  const [results, setRes]   = useState([]);
+  const [trending, setTr]   = useState([]);
+  const [sel, setSel]       = useState(null);
+  const [searched, setSrch] = useState(false);
+  const [loading, setLoad]  = useState(false);
+  const [aiLoad, setAiLoad] = useState(false);
+  const [err, setErr]       = useState("");
+  const [show, setShow]     = useState(false);
+  const inp = useRef(null);
+
+  useEffect(() => {
+    setTimeout(() => setShow(true), 80);
+    fetch(`${API}/api/celebrities/trending`)
+      .then(r => r.json()).then(d => { if (d.success) setTr(d.results); })
+      .catch(() => {});
+  }, []);
+
+  const doSearch = async (val) => {
+    const t = val.trim();
+    if (!t || t.length < 2) return;
+    setLoad(true); setAiLoad(false); setErr("");
+    setSrch(true); setSel(null); setRes([]);
+    const tm = setTimeout(() => setAiLoad(true), 2200);
+    try {
+      const r = await fetch(`${API}/api/celebrities/search?q=${encodeURIComponent(t)}`);
+      const d = await r.json();
+      clearTimeout(tm); setAiLoad(false);
+      if (d.success) {
+        setRes(d.results);
+        if (!d.results.length) setErr("No profiles found. Try a different name.");
+      } else setErr(d.message || "Something went wrong.");
+    } catch {
+      clearTimeout(tm); setAiLoad(false);
+      setErr("Connection failed. Please try again.");
+    } finally { setLoad(false); }
+  };
+
+  const reset = () => {
+    setQ(""); setRes([]); setSrch(false);
+    setSel(null); setErr(""); setLoad(false); setAiLoad(false);
+    setTimeout(() => inp.current?.focus(), 50);
+  };
+
+  const pFound = (c) => Object.entries(c.platforms || {}).filter(([, v]) => v !== null);
+
+  return (
+    <div className="page">
+      {/* HEADER */}
+      <header className="header">
+        <button className="logo-btn" onClick={reset}>
+          <div className="logo-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
+              <circle cx="11" cy="11" r="6"/><path d="m20 20-3-3"/>
+              <path d="M11 8v6M8 11h6" strokeWidth="2"/>
+            </svg>
+          </div>
+          <span className="logo-name">Profile<em>Finder</em></span>
+        </button>
+        <div className="header-right">
+          <button className="nav-pill">Trending</button>
+          <button className="nav-pill">Categories</button>
+        </div>
+      </header>
+
+      <main>
+        {/* HERO */}
+        {!searched && (
+          <div className={`hero ${show ? "show" : ""}`}>
+            <div className="hero-chip"><div className="chip-dot"/> Celebrity Social Directory</div>
+            <h1 className="hero-h1">
+              Find Any Celebrity<span className="grad-line">Everywhere.</span>
+            </h1>
+            <p className="hero-p">Search any public figure and instantly discover all their social media profiles across 7 platforms — powered by Gemini AI.</p>
+            <div className="hero-numbers">
+              <div className="hn-item"><div className="hn-num">7+</div><div className="hn-label">Platforms</div></div>
+              <div className="hn-item"><div className="hn-num">AI</div><div className="hn-label">Powered</div></div>
+              <div className="hn-item"><div className="hn-num">Free</div><div className="hn-label">Always</div></div>
+            </div>
+          </div>
+        )}
+
+        {/* SEARCH */}
+        <div className={`search-wrap ${searched ? "floating" : ""}`}>
+          <div className="search-field">
+            <div className="s-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+            </div>
+            <input
+              ref={inp}
+              className="s-input"
+              placeholder="Search any celebrity, athlete, politician…"
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && doSearch(q)}
+            />
+            {q && <button className="s-x" onClick={() => setQ("")}>✕</button>}
+            <button className="s-go" onClick={() => doSearch(q)}>
+              {loading ? "···" : "Search"}
+            </button>
+          </div>
+
+          {!searched && (
+            <div className="trending-row">
+              <span className="tr-label">Trending</span>
+              {trending.slice(0, 4).map(t => (
+                <button key={t._id} className="tr-pill"
+                  onClick={() => { setQ(t.name); doSearch(t.name); }}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* LOADING */}
+        {loading && (
+          <div className="loading-state">
+            <div className="ring"/>
+            {aiLoad ? (
+              <div>
+                <p className="l-h">🤖 Asking Gemini AI…</p>
+                <p className="l-p">Searching the entire web for social profiles. Takes about 5 seconds.</p>
+              </div>
+            ) : <p className="l-h">Searching database…</p>}
+          </div>
+        )}
+
+        {/* ERROR */}
+        {err && !loading && (
+          <div className="empty-state">
+            <div className="empty-icon">🔍</div>
+            <h3 className="empty-h">{err}</h3>
+            <p className="empty-p">Try searching the full name, or filter by sport or country.</p>
+            <button className="s-go" onClick={reset}>Start Over</button>
+          </div>
+        )}
+
+        {/* RESULTS */}
+        {searched && !loading && !sel && results.length > 0 && (
+          <div>
+            <div className="r-bar">
+              <span className="r-label"><strong>{results.length}</strong> result{results.length !== 1 ? "s" : ""} for "<strong>{q}</strong>"</span>
+            </div>
+            <div className="r-list">
+              {results.map((c, i) => (
+                <button key={c._id || i} className="cc"
+                  style={{ animationDelay: `${i * 65}ms` }}
+                  onClick={() => setSel(c)}>
+                  <img className="cc-av" src={c.avatar} alt={c.name}/>
+                  <div className="cc-body">
+                    <div className="cc-nm">{c.name}</div>
+                    <div className="cc-tag">{c.category} · {c.country}</div>
+                    <div className="cc-bio">{c.bio}</div>
+                    <div className="cc-pforms">
+                      {Object.entries(c.platforms || {}).filter(([, v]) => v).map(([k]) => (
+                        <span key={k} className="pf-dot" style={{
+                          color: PM[k]?.color,
+                          borderColor: PM[k]?.color + "33",
+                          background: PM[k]?.bg,
+                        }}>{PM[k]?.icon}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="cc-stat">
+                    <div className="cc-reach-n">{c.totalReach}</div>
+                    <div className="cc-reach-l">Total Reach</div>
+                  </div>
+                  <div className="cc-arrow">›</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* PROFILE */}
+        {sel && (
+          <div className="profile-page">
+            <button className="back-btn" onClick={() => setSel(null)}>
+              ← Back to results
+            </button>
+
+            <div className="p-banner">
+              <div className="p-banner-glow"/>
+              <div className="p-banner-glow2"/>
+              <div className="p-top">
+                <div className="p-av-box">
+                  <img className="p-av" src={sel.avatar} alt={sel.name}/>
+                  {sel.isVerified && <div className="p-av-badge">✓</div>}
+                </div>
+                <div className="p-info">
+                  <div className="p-tag">{sel.category} · {sel.country}</div>
+                  <h2 className="p-name">{sel.name}</h2>
+                  <p className="p-bio">{sel.bio}</p>
+                  <div className="p-counters">
+                    <div className="p-counter">
+                      <div className="p-counter-n">{sel.totalReach}</div>
+                      <div className="p-counter-l">Combined Reach</div>
+                    </div>
+                    <div className="p-counter">
+                      <div className="p-counter-n">{Object.values(sel.platforms || {}).filter(v => v).length}</div>
+                      <div className="p-counter-l">Platforms Found</div>
+                    </div>
+                  </div>
+                  {sel.submittedBy === "gemini-ai" && (
+                    <div className="ai-pill">🤖 Found by Gemini AI</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="divider">
+              <div className="div-line"/>
+              <span className="div-label">Social Profiles</span>
+              <div className="div-line"/>
+            </div>
+
+            <div className="plat-grid">
+              {Object.entries(sel.platforms || {}).map(([k, v], i) => {
+                const m = PM[k]; if (!m) return null;
+                return (
+                  <div key={k}
+                    className={`plat-card ${v ? "found" : "missing"}`}
+                    style={{
+                      background: v ? m.bg : "rgba(255,255,255,0.015)",
+                      borderColor: v ? m.color + "30" : "rgba(255,255,255,0.04)",
+                      animationDelay: `${i * 50}ms`,
+                    }}>
+                    <div className="plat-head">
+                      <div className="plat-icon-bg" style={{ background: v ? m.color + "18" : "rgba(255,255,255,0.03)" }}>
+                        <span style={{ color: v ? m.color : "#3a3a4a", fontWeight: 900, fontSize: "17px" }}>{m.icon}</span>
+                      </div>
+                      <span className="plat-status" style={{
+                        background: v ? m.color + "15" : "rgba(255,255,255,0.03)",
+                        color: v ? m.color : "#3a3a4a",
+                        borderColor: v ? m.color + "30" : "rgba(255,255,255,0.05)",
+                      }}>{v ? "Found" : "N/A"}</span>
+                    </div>
+                    <div>
+                      <div className="plat-nm" style={{ color: v ? m.color : "#3a3a4a" }}>{m.label}</div>
+                      {v ? (
+                        <>
+                          <div className="plat-handle">{v.handle}{v.verified && <span className="plat-vtick" style={{ color: m.color }}>✓</span>}</div>
+                          <div className="plat-fol">{v.followers} followers</div>
+                        </>
+                      ) : <div className="plat-handle" style={{ color: "#333" }}>Not found</div>}
+                    </div>
+                    {v && (
+                      <a href={v.url} target="_blank" rel="noreferrer" className="plat-link"
+                        style={{ color: m.color, borderColor: m.color + "40", background: m.color + "0c" }}>
+                        Visit Profile →
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="suggest-card">
+              <div className="sug-info">
+                <div className="sug-icon-box">🔗</div>
+                <div>
+                  <div className="sug-h">See something wrong?</div>
+                  <div className="sug-p">Help improve data accuracy for this celebrity</div>
+                </div>
+              </div>
+              <button className="sug-action">Suggest a correction</button>
+            </div>
+          </div>
+        )}
+
+        {/* TRENDING */}
+        {!searched && trending.length > 0 && (
+          <div className={`trending-section ${show ? "show" : ""}`}>
+            <div className="divider">
+              <div className="div-line"/>
+              <span className="div-label">🔥 Trending Now</span>
+              <div className="div-line"/>
+            </div>
+            <div className="trend-grid">
+              {trending.slice(0, 4).map((c, i) => (
+                <button key={c._id} className="trend-card"
+                  style={{ animationDelay: `${200 + i * 65}ms` }}
+                  onClick={() => { setRes([c]); setSrch(true); setSel(c); }}>
+                  <span className="trend-rank">#{i + 1}</span>
+                  <img className="trend-av" src={c.avatar} alt={c.name}/>
+                  <div className="trend-nm">{c.name}</div>
+                  <div className="trend-cat">{c.category}</div>
+                  <div className="trend-reach">{c.totalReach}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* FEATURES */}
+        {!searched && (
+          <div className="features-section">
+            <div className="divider" style={{ marginTop: 0 }}>
+              <div className="div-line"/>
+              <span className="div-label">Why ProfileFinder</span>
+              <div className="div-line"/>
+            </div>
+            <div className="feat-grid">
+              {FEATS.map((f, i) => (
+                <div key={i} className="feat-card">
+                  <div className="feat-icon-box">{f.icon}</div>
+                  <div className="feat-h">{f.h}</div>
+                  <div className="feat-p">{f.p}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="footer">
+        <div className="footer-brand">
+          <div className="logo-mark" style={{ width: "28px", height: "28px", borderRadius: "8px" }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" style={{ width: "13px", height: "13px" }}>
+              <circle cx="11" cy="11" r="6"/><path d="m20 20-3-3"/><path d="M11 8v6M8 11h6" strokeWidth="2"/>
+            </svg>
+          </div>
+          <span className="footer-nm">Profile<em>Finder</em></span>
+        </div>
+        <span className="footer-copy">Celebrity Social Directory · 2026 · Built with ♥ by a student</span>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
