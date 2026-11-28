@@ -604,6 +604,7 @@ main { flex: 1; max-width: 980px; margin: 0 auto; width: 100%; padding: 0 24px 1
 const { useState, useEffect, useRef } = React;
 
 const API = "https://backend-axxn.onrender.com";
+const CORRECTION_EMAIL = "jerin37sebastian@gmail.com";
 
 const PM = {
   instagram: { label:"Instagram", color:"#E1306C", bg:"rgba(225,48,108,0.1)",  icon:"📸" },
@@ -668,6 +669,14 @@ function App() {
   };
 
   const pFound = (c) => Object.entries(c.platforms || {}).filter(([, v]) => v !== null);
+
+  const correctionMailto = (celeb) => {
+    const subject = encodeURIComponent(`ProfileFinder correction: ${celeb?.name || "Unknown celebrity"}`);
+    const body = encodeURIComponent(
+      `Hi,\n\nI'd like to suggest a correction for this profile:\n\nName: ${celeb?.name || ""}\nCategory: ${celeb?.category || ""}\nCountry: ${celeb?.country || ""}\n\nWhat's wrong / what should change:\n`
+    );
+    return `mailto:${CORRECTION_EMAIL}?subject=${subject}&body=${body}`;
+  };
 
   return (
     <div className="page">
@@ -746,8 +755,8 @@ function App() {
             <div className="ring"/>
             {aiLoad ? (
               <div>
-                <p className="l-h">🤖 Asking Gemini AI…</p>
-                <p className="l-p">Searching the entire web for social profiles. Takes about 5 seconds.</p>
+                <p className="l-h">Super AI…</p>
+                <p className="l-p">finding in the entire intenet. Takes about 5 seconds.</p>
               </div>
             ) : <p className="l-h">Searching database…</p>}
           </div>
@@ -830,7 +839,7 @@ function App() {
                     </div>
                   </div>
                   {sel.submittedBy === "gemini-ai" && (
-                    <div className="ai-pill">🤖 Found by Gemini AI</div>
+                    <div className="ai-pill"> Found by AI</div>
                   )}
                 </div>
               </div>
@@ -891,7 +900,7 @@ function App() {
                   <div className="sug-p">Help improve data accuracy for this celebrity</div>
                 </div>
               </div>
-              <button className="sug-action">Suggest a correction</button>
+              <a className="sug-action" href={correctionMailto(sel)}>Suggest a correction</a>
             </div>
           </div>
         )}
